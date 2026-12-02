@@ -1,127 +1,141 @@
 # CSC 805 - Phase 3: Train Ticket Distributed Tracing Dashboard
 
-**Group 1:** Chirayu Jain, Diya Sehgal, Rajveer Khurana  
-**Course:** CSC 805 - Data Visualization, Fall 2026  
-**Stack:** HTML, CSS, JavaScript, D3.js (locally bundled v3.5.6), Python 3 (standard library), CSV
+**Group 1**
 
-## 1. Run the complete dashboard (WSL / Ubuntu)
+- Chirayu Jain
+- Diya Sehgal
+- Rajveer Khurana
 
-Extract the ZIP. Open WSL and change into the extracted project folder. For example, if you extracted the folder to `D:\CSC 805\Phase3`, run:
+**Course:** CSC 805 - Data Visualization  
+**Semester:** Fall 2026  
+**University:** San Francisco State University
+
+## 1. Project Overview
+
+Our project is an interactive web-based visualization dashboard for analyzing distributed tracing data from the Train Ticket microservices application. The system helps users explore service performance, span activity, communication between microservices, and individual trace timelines.
+
+We used D3.js to create interactive visualizations with filtering, tooltips, and detailed data exploration.
+
+## 2. Technologies Used
+
+- **HTML:** Dashboard structure.
+- **CSS:** User interface design and styling.
+- **JavaScript:** Data handling and user interactions.
+- **D3.js:** Interactive charts and visualizations.
+- **Python:** Dataset cleaning and preprocessing.
+- **CSV:** Storage of processed tracing data.
+
+## 3. Running the Project
+
+Download or clone the repository and open a terminal in the project directory.
+
+Run the following command:
 
 ```bash
-cd "/mnt/d/CSC 805/Phase3/CSC805_Phase3_Complete"
 python3 -m http.server 8000
 ```
 
-Open **http://localhost:8000/** in your Windows browser.
+Open the following URL in a web browser:
 
-**Do not double-click `index.html`.** Running a small HTTP server allows D3.js to read its CSV file correctly. No Python dependencies, Node packages, database, or network access are required to run the packaged dashboard. D3.js is provided in `vendor/d3.v3.min.js`.
+http://localhost:8000/
 
-If port 8000 is already in use:
+The D3.js library and processed dataset are included in the project. No additional packages are required to run the dashboard.
 
-```bash
-python3 -m http.server 8080
-```
+## 4. Dataset
 
-Then visit **http://localhost:8080/**.
+The original dataset contains distributed tracing information from the Train Ticket microservices application. The extracted dataset is approximately 14.5 GB. We selected and preprocessed a smaller subset for our visualization system.
 
-## 2. Connect your data
+| Attribute | Value |
+|---|---:|
+| Total spans | 2,146 |
+| Data variables | 15 |
+| Unique trace IDs | 2,028 |
+| Source microservices | 3 |
+| Traces with multiple spans | 118 |
+| Matched parent-child relationships | 92 |
 
-### Option A: Use the included dataset (already connected)
+The three selected microservices are:
 
-The app loads `data/processed_traces.csv` when the page starts. It is **your actual Phase 2 CSV**, containing **2,146 spans and 15 variables**. No setup is needed beyond running the server.
+- `ts-order-service`
+- `ts-travel-service`
+- `ts-route-plan-service`
 
-### Option B: Replace it with a newer processed CSV
+Python was used to extract relevant fields from the original JSON-formatted files, calculate span durations, and convert the data into CSV format.
 
-1. Keep the same column names as the original processed CSV.
-2. Place your new file in `data/` and rename it to `processed_traces.csv`, replacing the older copy.
-3. Refresh `http://localhost:8000/` (Ctrl+Shift+R if the browser cached an old copy).
+### Connecting the Dataset
 
-### Option C: Use the in-app CSV selector
-
-Open **Dataset & methods** in the sidebar and click **Choose CSV file**. This reads the selected CSV in your browser and immediately redraws the charts. It does **not** permanently replace the file in `data/`, and the file is not uploaded to an external server. Reloading the page returns to the included file.
-
-### Option D: Generate a bigger sample from the original 14.5 GB archive
-
-The extracted dataset should contain the three directories `ts-order-service`, `ts-travel-service`, and `ts-route-plan-service`. Run this in the Phase 3 folder:
-
-```bash
-python3 scripts/preprocess_traces.py \
-    "/mnt/d/CSC 805/dataCleaning/Data" \
-    --files-per-service 25 \
-    --output data/processed_traces.csv
-```
-
-Use the *actual path on your computer* in place of the path shown. The script reads up to 25 JSON-formatted `.txt`/`.json` files **per service**, one file at a time. To process more, increase `--files-per-service` to 50, 100, etc. It is not necessary to process all 14.5 GB for a class demo.
-
-Verify the generated file:
-
-```bash
-python3 scripts/validate_data.py data/processed_traces.csv
-```
-
-It reports records, unique trace IDs, matched parent references, and service totals.
-
-## 3. What the dashboard includes
-
-| View | Implementation |
-| --- | --- |
-| Overview | Live count of spans and trace IDs, average latency, per-service trend lines, service share, service metrics |
-| Service performance | Median/P95 comparison, latency distribution box plots, 10 slowest recorded spans |
-| Request activity | Stacked activity by selected time interval, HTTP method comparison, activity heatmap |
-| Service connections | Interactive D3 force graph of observed outbound client-span destinations, draggable nodes, connection table |
-| Trace explorer | Real parent-child relationships where both spans are present; nanosecond-precision offsets via BigInt; searchable trace IDs |
-| Dataset & methods | CSV import, data dictionary, summary, preprocessing and interpretation notes |
-
-**All other views** follow the global service, method, and endpoint filters. The trace explorer intentionally uses all rows for the selected trace ID, even when filters are active, so cross-service relationships are not accidentally hidden. Use **Export filtered CSV** to save the current filtered records.
-
-## 4. Why the visualizations use spans rather than 'requests'
-
-Each row of this CSV describes an **observed span**, not necessarily a complete end-to-end user request. Therefore a span count is not equivalent to a request count. The matching `trace_id` / `parent_span_id` fields support some cross-service links, but many related spans may fall outside the bounded sample. Destination names are obtained from HTTP URLs; the service network only counts client spans (`span_kind == 3`). The graph is an **observed outbound-call view**, not a complete call graph.
-
-**Sample facts:** 2,146 spans; 2,028 trace IDs; 118 traces with more than one span; 92 observable parent-child matches; 3 source microservices; a short interval on July 30, 2024; only status 200 appears in this CSV. The project should not present the status results as a realistic production error rate.
-
-## 5. Project structure
+The dashboard automatically loads the following file:
 
 ```text
-CSC805_Phase3_Complete/
-├── index.html                  Entry page
-├── styles.css                  Layout and styles
-├── app.js                      D3.js charts, filters, timeline, CSV upload
+data/processed_traces.csv
+```
+
+Users can also import another compatible CSV file through the **Dataset & Methods** page.
+
+## 5. Dashboard Features
+
+| View | Description |
+|---|---|
+| Overview | Displays overall span counts, trace counts, average latency, and service activity. |
+| Service Performance | Compares service latency using percentile charts, box plots, and slowest recorded operations. |
+| Request Activity | Displays activity over time using stacked bar charts, HTTP method comparisons, and a heatmap. |
+| Service Connections | Uses an interactive network graph to visualize observed communication between microservices. |
+| Trace Explorer | Displays individual spans and available parent-child relationships using a waterfall chart. |
+| Dataset & Methods | Provides dataset information, variable descriptions, and CSV import functionality. |
+
+The dashboard supports interactive tooltips, service filtering, HTTP method filtering, endpoint searching, trace selection, and CSV export.
+
+## 6. System Architecture
+
+```text
+Original JSON Trace Dataset
+            |
+            v
+    Python Preprocessing
+            |
+            v
+      Processed CSV
+            |
+            v
+    JavaScript Data Loading
+            |
+            v
+    D3.js Visualizations
+            |
+            v
+    Interactive Dashboard
+```
+
+## 7. Project Structure
+
+```text
+├── index.html
+├── styles.css
+├── app.js
 ├── data/
-│   └── processed_traces.csv    Original 2,146-row dataset
+│   └── processed_traces.csv
 ├── vendor/
-│   ├── d3.v3.min.js            Bundled D3.js library for offline use
+│   ├── d3.v3.min.js
 │   └── LICENSE_D3.txt
 ├── scripts/
-│   ├── preprocess_traces.py   JSON -> CSV conversion
-│   ├── validate_data.py       Built-in validation (no packages needed)
-│   └── generate_reports.py    Optional: regenerate PDFs (requires pandas, Pillow, ReportLab)
-├── screenshots/               Captures of all six real dashboard views
+│   ├── preprocess_traces.py
+│   └── validate_data.py
+├── screenshots/
 └── README.md
 ```
 
-## 6. Validation performed
+## 8. Testing and Limitations
 
-- `node --check app.js` passed.
-- All six screens rendered in a headless Chromium browser without JavaScript errors.
-- Filtering by service and method, endpoint search, trace selection, CSV export, and manual CSV import were tested.
-- Preprocessing test using the three originally shared JSON files extracted 157 span records and 4 matching parent relationships.
-- `validate_data.py` checked the supplied 2,146-row file, reporting zero invalid records.
+We tested the dashboard views, filtering, trace selection, CSV import, and CSV export functionality.
 
-## 7. Phase 3 submission requirements
+The dataset represents a selected subset of the original tracing archive. Each record represents an individual span rather than a complete user request. Some parent spans may not be available in the selected dataset.
 
-The **group report** is included as `docs/Phase3_Group_Report.pdf` and has six screenshots from the implemented dashboard (not the Phase 2 sketches). You still need to:
+All recorded HTTP responses in the selected sample have status code 200. Therefore, the dataset is limited in its ability to demonstrate error patterns.
 
-1. Record and upload your own 2–3-minute demo using `docs/DEMO_SCRIPT.md` as a guide, then add its video link.
-2. Upload the source folder to **your** GitHub repository and add that repository URL to the final submission/report source.
-3. Confirm the facts in the individual contributions template before submitting.
+## 9. Data Sources
 
-No GitHub repository or hosted video was created in this ZIP; external publication requires the group's account.
+- Train Ticket Benchmark Repository:  
+  https://github.com/FudanSELab/train-ticket
 
-## 8. References and AI assistance
-
-- Benchmark: https://github.com/FudanSELab/train-ticket
-- Tracing dataset: https://zenodo.org/records/14921120
-
-**AI-use statement:** AI assistance was used to help structure and format the reports, improve wording and grammar, and develop, review, and debug the Python preprocessing script and JavaScript dashboard code. The data and statistics come from the provided trace files and processed CSV.
+- Train Ticket Distributed Tracing Dataset:  
+  https://zenodo.org/records/14921120
