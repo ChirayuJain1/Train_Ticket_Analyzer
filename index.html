@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="CSC 805 Train Ticket microservices tracing dashboard" name="description"/>
+<title>Train Ticket | Distributed Tracing Dashboard</title>
+<link href="styles.css" rel="stylesheet"/>
+<!-- The D3.js library is bundled locally so this project works without a CDN. -->
+<script src="vendor/d3.v3.min.js"></script>
+<script defer="" src="app.js"></script>
+</head>
+<body>
+<div class="app-shell">
+<aside aria-label="Main navigation" class="sidebar">
+<div class="brand"><div class="brand-mark"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><circle cx="5" cy="5" r="2.5"></circle><circle cx="19" cy="8" r="2.5"></circle><circle cx="10" cy="19" r="2.5"></circle><path d="m7.5 5.5 9 2m1 3-6 6.5M6 7.5l3 9"></path></svg></div><div><strong>Train Ticket</strong><small>TRACE ANALYTICS</small></div></div>
+<div class="sidebar-label">ANALYSIS</div>
+<nav aria-label="Dashboard views" class="nav" id="viewNav">
+<button aria-current="page" class="nav-btn active" data-view="overview" type="button"><span class="nav-icon"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><rect height="7" rx="1.2" width="7" x="3" y="3"></rect><rect height="7" rx="1.2" width="7" x="14" y="3"></rect><rect height="7" rx="1.2" width="7" x="3" y="14"></rect><rect height="7" rx="1.2" width="7" x="14" y="14"></rect></svg></span><span>Overview</span></button>
+<button aria-current="false" class="nav-btn" data-view="performance" type="button"><span class="nav-icon"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M3 20h18M6 16v-5m6 5V4m6 12V8"></path></svg></span><span>Service performance</span></button>
+<button aria-current="false" class="nav-btn" data-view="activity" type="button"><span class="nav-icon"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"></path></svg></span><span>Request activity</span></button>
+<button aria-current="false" class="nav-btn" data-view="dependencies" type="button"><span class="nav-icon"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><circle cx="5" cy="5" r="2.5"></circle><circle cx="19" cy="8" r="2.5"></circle><circle cx="10" cy="19" r="2.5"></circle><path d="m7.5 5.5 9 2m1 3-6 6.5M6 7.5l3 9"></path></svg></span><span>Service connections</span></button>
+<button aria-current="false" class="nav-btn" data-view="traces" type="button"><span class="nav-icon"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M4 5h10M9 12h11M5 19h8"></path><circle cx="4" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="5" cy="19" r="1"></circle></svg></span><span>Trace explorer</span></button>
+<button aria-current="false" class="nav-btn" data-view="dataset" type="button"><span class="nav-icon"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"></path></svg></span><span>Dataset &amp; methods</span></button>
+</nav>
+<div class="sidebar-bottom"><div class="badge-left"><span class="live-dot"></span> OFFLINE ANALYSIS</div><p>CSC 805 · Fall 2026<br/>Group 1<br/>Chirayu · Diya · Rajveer</p></div>
+</aside>
+<div class="workspace">
+<header class="topbar">
+<div class="topbar-heading"><span class="eyebrow">TRAIN TICKET / DISTRIBUTED TRACING</span><h1 id="viewTitle">Overview</h1><p id="viewSubtitle">Understand the selected tracing sample.</p></div>
+<div class="topbar-right"><span class="period" id="dataPeriod"></span><span class="dataset-pill" id="fileBadge">Loading dataset</span><button class="btn btn-outline" id="exportButton" title="Download the currently filtered spans" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"></path></svg>Export filtered CSV</button></div>
+</header>
+<main id="mainContent">
+<div class="alert" id="loadStatus" role="status">Loading <code>data/processed_traces.csv</code>...</div>
+<div class="filter-heading" id="filterHeading"><span>FILTER SPANS</span><span>Applies to overview, performance, activity and connections</span></div><section aria-label="Global filters" class="filters" id="globalFilters">
+<div class="filter-field"><label for="serviceFilter">Service</label><select id="serviceFilter"><option value="">All services</option></select></div>
+<div class="filter-field"><label for="methodFilter">HTTP method</label><select id="methodFilter"><option value="">All methods</option></select></div>
+<div class="filter-field filter-search"><label for="endpointFilter">Find endpoint</label><input id="endpointFilter" placeholder="Endpoint or destination…" type="search"/></div>
+<button class="btn btn-quiet" id="clearFilters" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"></path></svg>Clear filters</button>
+<span aria-live="polite" class="filter-count" id="filterCount"></span>
+</section>
+<section aria-label="Overview dashboard" class="view active" id="view-overview">
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label">Recorded spans <span><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"></path></svg></span></div><strong id="kpiSpans">—</strong><small>Operations in current selection</small></div>
+<div class="kpi"><div class="kpi-label">Unique trace IDs <span><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M4 5h10M9 12h11M5 19h8"></path><circle cx="4" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="5" cy="19" r="1"></circle></svg></span></div><strong id="kpiTraces">—</strong><small>Distinct identifiers in sample</small></div>
+<div class="kpi"><div class="kpi-label">Average span duration <span><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l4 2"></path></svg></span></div><strong id="kpiAvg">—</strong><small>Mean across selected spans</small></div>
+<div class="kpi"><div class="kpi-label">Non-2xx HTTP statuses <span><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M12 3 3 8v8l9 5 9-5V8l-9-5Z"></path><path d="m8 12 3 3 5-6"></path></svg></span></div><strong id="kpiErrors">—</strong><small>Only rows with known status</small></div>
+</div>
+<div class="columns two-thirds">
+<article class="panel"><div class="panel-heading"><div><h2>Span activity over time</h2><p id="overviewInterval">Recorded spans grouped into 10-second windows (UTC)</p></div><div class="legend" id="overviewLegend"></div></div><div class="chart-wrap"><svg aria-label="Span counts over time by service" id="overviewActivity" role="img" viewbox="0 0 820 300"></svg></div></article>
+<article class="panel"><div class="panel-heading"><div><h2>Service volume</h2><p>Share of selected spans</p></div></div><div class="chart-wrap"><svg aria-label="Donut chart of span counts by service" id="overviewShare" role="img" viewbox="0 0 350 235"></svg></div><div class="share-list" id="shareLegend"></div></article>
+</div>
+<div class="columns half">
+<article class="panel"><div class="panel-heading"><div><h2>Average duration by service</h2><p>Milliseconds per recorded span</p></div></div><div class="chart-wrap"><svg aria-label="Average span duration bar chart" id="overviewLatency" role="img" viewbox="0 0 600 270"></svg></div></article>
+<article class="panel"><div class="panel-heading"><div><h2>Service snapshot</h2><p>These are span metrics, not end-user request times</p></div></div><div class="table-scroll"><table><thead><tr><th>Service</th><th>Spans</th><th>Median</th><th>P95</th></tr></thead><tbody id="overviewTable"></tbody></table></div></article>
+</div>
+</section>
+<section aria-label="Service performance dashboard" class="view" id="view-performance">
+<div class="section-intro"><div><p>Compare latency distributions rather than relying on averages alone.</p></div><span class="subtle-label">UNIT: MILLISECONDS</span></div>
+<div class="columns half">
+<article class="panel"><div class="panel-heading"><div><h2>Median and P95 latency</h2><p>50th and 95th percentile span durations</p></div><div class="legend"><span class="legend-item"><i style="background:#489ca4"></i>Median</span><span class="legend-item"><i style="background:#e7a45b"></i>P95</span></div></div><div class="chart-wrap"><svg aria-label="Median and P95 duration by service" id="perfPercentile" role="img" viewbox="0 0 650 330"></svg></div></article>
+<article class="panel"><div class="panel-heading"><div><h2>Duration distribution</h2><p>Box plots; log axis accommodates long-running spans</p></div></div><div class="chart-wrap"><svg aria-label="Box plot of span latency by service" id="perfBox" role="img" viewbox="0 0 650 330"></svg></div></article>
+</div>
+<article class="panel"><div class="panel-heading"><div><h2>Slowest recorded operations</h2><p>Top 10 spans after applying the current filters</p></div></div><div class="table-scroll"><table><thead><tr><th>Service</th><th>Operation</th><th>Method</th><th>Duration</th><th>Recorded at (UTC)</th></tr></thead><tbody id="slowTable"></tbody></table></div></article>
+</section>
+<section aria-label="Request activity dashboard" class="view" id="view-activity">
+<div class="section-intro"><div><p>Explore changes in span volume over this short collection interval.</p></div><div class="inline-control"><label for="binSelect">Time interval</label><select id="binSelect"><option value="5">5 seconds</option><option selected="" value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select></div></div>
+<article class="panel"><div class="panel-heading"><div><h2>Stacked span counts over time</h2><p id="activityInterval">Each stack shows the contribution from each selected microservice</p></div><div class="legend" id="activityLegend"></div></div><div class="chart-wrap"><svg aria-label="Stacked bar chart of spans over time" id="activityStacked" role="img" viewbox="0 0 1100 335"></svg></div></article>
+<div class="columns half">
+<article class="panel"><div class="panel-heading"><div><h2>HTTP methods by service</h2><p>Compare the HTTP methods recorded in each selected service.</p></div></div><div class="chart-wrap"><svg aria-label="HTTP methods by service" id="activityMethods" role="img" viewbox="0 0 650 315"></svg></div><div class="legend method-legend" id="methodLegend"></div></article>
+<article class="panel"><div class="panel-heading"><div><h2>Traffic heatmap</h2><p>Darker cells indicate more spans in the time window</p></div></div><div class="chart-wrap"><svg aria-label="Heatmap of activity by service and time" id="activityHeatmap" role="img" viewbox="0 0 650 315"></svg></div><div class="heat-key"><span>0 spans</span><i></i><span id="heatMax">—</span></div></article>
+</div>
+</section>
+<section aria-label="Service connections dashboard" class="view" id="view-dependencies">
+<div class="section-intro"><div><p>Observed outbound HTTP calls derived from client spans and URL hostnames.</p></div><button class="btn btn-outline" id="resetNetwork" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"></path></svg>Reset layout</button></div>
+<div class="explain-note">These are <strong>observed outbound call destinations</strong>, not a verified full-system dependency graph. Only the selected source services are included in this sample.</div>
+<div class="columns two-thirds">
+<article class="panel"><div class="panel-heading"><div><h2>Service call network</h2><p>Node size = connected client spans; line width = call count. Drag to rearrange.</p></div></div><div class="chart-wrap"><svg aria-label="Network graph of recorded client service calls" id="network" role="img" viewbox="0 0 900 490"></svg></div><div class="network-key"><span><i class="source-dot"></i>Source in sample</span><span><i class="target-dot"></i>Observed destination only</span><span>Arrow = call direction</span></div></article>
+<article class="panel network-detail"><div class="panel-heading"><div><h2>Selected service</h2><p>Click a node to inspect its connections</p></div></div><div class="network-details" id="networkDetails">Choose a service node in the graph.</div></article>
+</div>
+<article class="panel"><div class="panel-heading"><div><h2>Most frequent recorded outbound calls</h2><p>Calculated only from client spans (span_kind = 3)</p></div></div><div class="table-scroll"><table><thead><tr><th>Source service</th><th>Destination service</th><th>Client spans</th><th>Average duration</th></tr></thead><tbody id="edgeTable"></tbody></table></div></article>
+</section>
+<section aria-label="Trace explorer dashboard" class="view" id="view-traces">
+<div class="section-intro compact-intro"><div><p>Inspect the timeline and parent-child links within an observed trace.</p></div></div>
+<div class="trace-controls"><div class="filter-field trace-select"><label for="traceSelect">Trace ID</label><select id="traceSelect"></select></div><div class="filter-field filter-search"><label for="traceSearch">Search full trace ID</label><input id="traceSearch" placeholder="Paste 32-character trace ID" type="search"/></div><button class="btn btn-outline" id="traceSearchBtn" type="button"><svg aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 24 24"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg>Find trace</button></div>
+<div class="mini-kpis"><div><span>Spans in trace</span><strong id="traceCount">—</strong></div><div><span>Observed services</span><strong id="traceServices">—</strong></div><div><span>Observed trace window</span><strong id="traceWindow">—</strong></div><div><span>Matched parent links</span><strong id="traceLinks">—</strong></div></div>
+<div class="explain-note" id="traceCaution">Trace reconstruction is limited to the spans in this CSV. Some parent spans may be absent.</div>
+<article class="panel"><div class="panel-heading"><div><h2>Trace waterfall</h2><p>Bars show each span's precise offset and duration, relative to the earliest span in this trace</p></div></div><div class="chart-wrap"><svg aria-label="Trace waterfall timeline" id="traceWaterfall" role="img" viewbox="0 0 1100 310"></svg></div></article>
+<article class="panel"><div class="panel-heading"><div><h2>Spans in selected trace</h2><p>Click a row to highlight the corresponding span in the waterfall</p></div></div><div class="table-scroll"><table><thead><tr><th>Service</th><th>Span ID</th><th>Parent span</th><th>Operation</th><th>Duration</th><th>HTTP</th></tr></thead><tbody id="traceTable"></tbody></table></div></article>
+</section>
+<section aria-label="Dataset and methodology" class="view" id="view-dataset">
+<div class="section-intro compact-intro"><div><p>File provenance, preprocessing, and documented limitations.</p></div></div>
+<div class="columns half"><article class="panel"><div class="panel-heading"><div><h2>Connect or replace the dataset</h2><p>Load any cleaned CSV with the required columns</p></div></div><div class="upload-box"><div class="upload-symbol">⇪</div><strong>Import your processed CSV</strong><p>Uses the same data schema as the included sample.<br/>File stays in your browser; nothing is uploaded to a server.</p><label class="btn btn-primary upload-trigger" for="csvFile">Choose CSV file</label><input accept=".csv,text/csv" aria-label="Import processed CSV" class="file-input" id="csvFile" type="file"/></div><p class="tiny" id="datasetSource">Loading...</p></article>
+<article class="panel"><div class="panel-heading"><div><h2>Current dataset</h2><p>Summary recalculated whenever a new CSV is loaded</p></div></div><dl class="data-metrics" id="datasetMetrics"></dl></article></div>
+<div class="columns half"><article class="panel"><div class="panel-heading"><div><h2>Key columns</h2><p>15 fields expected in the Phase 2 processed output</p></div></div><div class="table-scroll"><table><thead><tr><th>Variable</th><th>Use</th></tr></thead><tbody id="schemaTable"></tbody></table></div></article>
+<article class="panel"><div class="panel-heading"><div><h2>Data notes &amp; limitations</h2></div></div><div class="method-notes"><p><strong>Source:</strong> Train Ticket distributed-tracing dataset on <a href="https://zenodo.org/records/14921120" rel="noopener" target="_blank">Zenodo</a>. Application architecture reference: <a href="https://github.com/FudanSELab/train-ticket" rel="noopener" target="_blank">FudanSELab Train Ticket</a>.</p><p><strong>Processing:</strong> Python extracts spans from nested JSON-formatted <code>.txt</code> exports, converts nanosecond timing to milliseconds, and writes one row per span.</p><p><strong>Interpretation:</strong> A span is an observed operation, not necessarily a full request. Outbound calls use client spans and HTTP URL hostnames. A parent-child relationship is shown only if both spans appear in the sample with the same trace ID.</p><p><strong>Sampling:</strong> The bundled CSV is a small subset of the archive. Check the current dataset summary before generalizing results.</p><p id="statusNote"><strong>Status codes:</strong> This sample contains only HTTP 200 responses, so it cannot support a useful production error-rate analysis.</p></div></article></div>
+</section>
+</main>
+<footer class="footer"><span>CSC 805 • Group 1 • Phase 3 Implementation</span><span>All charts use recorded tracing data · Times shown in UTC</span></footer>
+</div>
+</div>
+<div aria-live="polite" class="tooltip" id="tooltip" role="status"></div>
+</body>
+</html>
