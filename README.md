@@ -94,17 +94,10 @@ CSC805_Phase3_Complete/
 │   ├── d3.v3.min.js            Bundled D3.js library for offline use
 │   └── LICENSE_D3.txt
 ├── scripts/
-│   ├── preprocess_traces.py    JSON -> CSV conversion
+│   ├── preprocess_traces.py   JSON -> CSV conversion
 │   ├── validate_data.py       Built-in validation (no packages needed)
 │   └── generate_reports.py    Optional: regenerate PDFs (requires pandas, Pillow, ReportLab)
-├── screenshots/                Captures of all six real dashboard views
-├── docs/
-│   ├── Phase3_Group_Report.pdf
-│   ├── DEMO_SCRIPT.md
-│   ├── Individual_Work_Report_Draft.pdf
-│   ├── INDIVIDUAL_WORK_REPORT_EDIT.md
-│   ├── REPORT_LINKS_README.md
-│   └── SUBMISSION_CHECKLIST.md
+├── screenshots/               Captures of all six real dashboard views
 └── README.md
 ```
 
